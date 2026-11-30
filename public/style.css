@@ -176,3 +176,21 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
   .map { padding-inline: 9px; }
   td,th { padding-inline: 9px; }
 }
+
+/* Inventory print layout. Keep batch numbers, expiry dates and quantities on paper. */
+@media print {
+  @page inventoryReport { size: A4 landscape; margin: 12mm; }
+  body:has([data-page="inventory"][aria-current="page"]) {
+    background: #fff;
+    color: #000;
+    .shell { display: block; min-height: 0; }
+    .rail, .topbar, .page-head, .filters, .form-foot, #notice, dialog { display: none; }
+    .main { padding: 0; page: inventoryReport; }
+    .card, .table-wrap { overflow: visible; box-shadow: none; }
+    table { white-space: normal; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    th, td { padding: 4pt 6pt; }
+    table:has([data-act="count"]) th:last-child, td:has([data-act="count"]) { display: none; }
+  }
+}
