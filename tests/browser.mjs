@@ -23,6 +23,7 @@ try{
   const drawer=page.locator('dialog'), closed=()=>drawer.waitFor({state:'hidden'});
   async function capture(name){await page.screenshot({path:artifacts+'/'+name+'.png'});}
   await page.goto('http://127.0.0.1:'+server.address().port);
+  await capture('00-login');
   await page.getByLabel('密码',{exact:true}).fill('Browser-lab!');await click('进入工作台');await page.getByRole('heading',{name:'调度总览'}).waitFor();
   await capture('01-dashboard');
   await click('登记入库');await drawer.getByLabel('商品',{exact:true}).selectOption('P01');await drawer.getByLabel('货位').selectOption('A-04');

@@ -20,9 +20,9 @@ async function api(path,body,key){
   const response=await fetch('/api/'+path,options);const data=await response.json();
   if(!response.ok){if(response.status===401 && path!=='login'){generation++;user=null;if(dialog.open)dialog.close();login();}throw Error(data.error||'请求失败');}return data;
 }
-const brand=`<div class="brand"><i>${icon('boxes')}</i><div>仓序<small>WAREHOUSE</small></div></div>`;
+const brand=`<div class="brand"><i>${icon('boxes')}</i><div>仓序</div></div>`;
 function login(){
-  root.innerHTML=`<main class="login"><section class="login-art">${brand}<h1>智慧仓储<br><span>与物流协同</span></h1><div class="map" aria-hidden="true">${['A','B','C'].map(z=>`<div class="zone"><b>${z} 区</b>${[1,2,3,4].map(n=>`<span class="bin ${z==='C'?'cold':''}" style="text-align:center">${z}-0${n}</span>`).join('')}</div>`).join('')}</div></section><section class="login-form"><h2>登录仓储工作台</h2><form id="login" class="stack"><label class="field"><span>账号</span><input name="username" autocomplete="username" required value="admin"></label><label class="field"><span>密码</span><input name="password" type="password" autocomplete="current-password" required></label><p class="error" role="alert"></p><button class="btn primary">进入工作台</button></form><details><summary>课程演示账号</summary><p>主管 admin · 作业员 operator · 观察员 viewer</p><p>初始演示密码 <code>Warehouse2026!</code></p></details></section></main>`;
+  root.innerHTML=`<main class="login"><section class="login-art">${brand}<h1>智慧仓储<br>与物流协同</h1></section><section class="login-form"><div class="login-mark">${icon('boxes')}</div><h2>登录仓储工作台</h2><form id="login" class="stack"><label class="field"><span>账号</span><input name="username" autocomplete="username" required value="admin"></label><label class="field"><span>密码</span><input name="password" type="password" autocomplete="current-password" required></label><p class="error" role="alert"></p><button class="btn primary">进入工作台</button></form><details><summary>课程演示账号</summary><p>主管 admin · 作业员 operator · 观察员 viewer</p><p>初始演示密码 <code>Warehouse2026!</code></p></details></section></main>`;
 }
 async function load(){
   const version=++generation;const fresh=await api('state');if(version!==generation||!user)return;
@@ -38,21 +38,82 @@ function actions(){
 }
 function render(){
   const titles={overview:'北辰一号仓的库存、作业与货位使用情况。',inventory:'按商品、批次和货位查询库存。',orders:'查看订单分配、拣货和出库进度。',logistics:'从出库交接到收件签收。',cold:'查看冷藏区采样和待处理告警。',audit:'按批次核对库存数量、预留记录和操作人。',events:'查看业务事件、物流建单和失败重试。'};
-  root.innerHTML=`<div class="shell"><aside class="rail">${brand}<nav aria-label="主导航">${nav()}</nav><div class="profile"><span class="avatar">${esc(user.name[0])}</span><div><b>${esc(user.name)}</b><br><small>${esc(user.username)}</small></div>${btn('','logout',{icon:'log-out',extra:'aria-label="退出登录"'})}</div></aside><main class="main"><div class="topbar"><div class="location">${icon('warehouse')}北辰一号仓 <span class="sep">/</span> ${pages[page][0]}</div><div class="group"><i class="online"></i><span class="db-label">${state.driver==='mysql'?'MySQL':'SQLite'} 已连接</span>${btn('','refresh',{cls:'quiet',icon:'refresh-cw',extra:'aria-label="刷新数据"'})}<span class="mobile-brand">${btn('','logout',{cls:'quiet',icon:'log-out',extra:'aria-label="退出登录"'})}</span></div></div><header class="page-head"><div><h1>${pages[page][0]}</h1><p>${titles[page]}</p></div><div class="actions">${actions()}</div></header><div id="view">${view()}</div></main></div>`;
+  root.innerHTML=`
+    <div class="shell">
+      <aside class="rail">
+        ${brand}
+        <div class="warehouse-switch">${icon('warehouse')}<span><b>北辰一号仓</b><small>仓库工作台</small></span></div>
+        <nav aria-label="主导航">${nav()}</nav>
+        <div class="profile"><span class="avatar">${esc(user.name[0])}</span><div><b>${esc(user.name)}</b><br><small>${esc(user.username)}</small></div>${btn('','logout',{icon:'log-out',extra:'aria-label="退出登录"'})}</div>
+      </aside>
+      <main class="main">
+        <div class="topbar"><div class="location"><span>工作台</span>${icon('chevron-right')}<b>${pages[page][0]}</b></div>
+          <div class="group"><span class="db-label"><i class="online"></i>${state.driver==='mysql'?'MySQL':'SQLite'} 已连接</span>
+            ${btn('','refresh',{cls:'quiet',icon:'refresh-cw',extra:'aria-label="刷新数据"'})}
+            <span class="mobile-brand">${btn('','logout',{cls:'quiet',icon:'log-out',extra:'aria-label="退出登录"'})}</span></div>
+        </div>
+        <header class="page-head"><div><h1>${pages[page][0]}</h1><p>${titles[page]}</p></div><div class="actions">${actions()}</div></header>
+        <div id="view">${view()}</div>
+      </main>
+    </div>`;
 }
-function map(){
-  return `<div class="map">${['A','B','C'].map(z=>`<div class="zone"><b>${z} 区</b>${state.locations.filter(l=>l.zone===z).map(l=>`<button class="bin ${state.lots.some(b=>b.location_id===l.id&&b.on_hand)?l.cold?'cold':'':'empty'}" data-act="bin" data-id="${l.id}">${l.id}</button>`).join('')}</div>`).join('')}<div class="map-foot"><span>${icon('move-up-right')} 收发复核台</span><div class="legend"><span><i></i>常温</span><span><i class="cold"></i>冷藏</span><span><i class="free"></i>空位</span></div></div></div>`;
+function map() {
+  const unitsByBin = new Map();
+  for (const lot of state.lots) {
+    unitsByBin.set(lot.location_id, (unitsByBin.get(lot.location_id) || 0) + lot.on_hand);
+  }
+  const zones = [['A', '常温 A 区'], ['B', '常温 B 区'], ['C', '冷藏 C 区']];
+  return `<div class="map">${zones.map(([zone, label]) => {
+    const bins = state.locations.filter(l => l.zone === zone);
+    return `<div class="zone">
+      <b>${label}<small>${bins.filter(l => unitsByBin.get(l.id)).length} / ${bins.length} 已用</small></b>
+      ${bins.map(location => {
+        const quantity = unitsByBin.get(location.id) || 0;
+        return `<button class="bin ${location.cold ? 'cold' : ''} ${quantity ? '' : 'vacant'}" data-act="bin" data-id="${location.id}">
+          <span>${location.id}</span>
+          <small>${quantity ? quantity + ' 件' : '空闲'}</small>
+          <span class="level" aria-hidden="true"><span style="width:${Math.min(100, quantity / location.capacity * 100)}%"></span></span>
+        </button>`;
+      }).join('')}
+    </div>`;
+  }).join('')}</div>`;
 }
-function overview(){
-  const open=state.orders.filter(o=>['CREATED','RESERVED','PICKED'].includes(o.status));
-  const reminders=state.products.filter(pr=>state.lots.filter(l=>l.product_id===pr.id&&days(l.expiry)>0).reduce((n,l)=>n+l.on_hand-l.reserved,0)<pr.min_stock);
-  const near=state.lots.filter(l=>l.on_hand>0&&days(l.expiry)<=30);
-  const metrics=[['在库总量',state.lots.reduce((n,l)=>n+l.on_hand,0),'件','boxes',state.products.length+' 种商品'],['待办订单',open.length,'单','clipboard-list','待分配、拣货和出库'],['在途运单',state.shipments.filter(s=>s.status!=='DELIVERED').length,'单','truck','包含待揽收运单'],['冷藏区温度',state.readings[0]?.temperature??'—','℃','thermometer','COLD-01 · 最近采样']];
-  const tiles=`<div class="metrics">${metrics.map(([t,n,u,i,note])=>`<article class="metric"><header>${t}${icon(i)}</header><strong>${n}<em>${u}</em></strong><small>${note}</small></article>`).join('')}</div>`;
-  const list=open.slice().sort((a,b)=>Number(b.priority==='HIGH')-Number(a.priority==='HIGH')).slice(0,4);
-  const tasks=list.map(o=>`<div class="task"><span class="token">${icon('package')}</span><div class="text"><b>${esc(o.customer)}</b><small class="mono">${short(o.id)}</small></div>${badge(o.status)}${btn('','detail',{id:o.id,cls:'quiet',icon:'chevron-right',extra:'aria-label="查看订单"'})}</div>`).join('');
-  const alerts=[...reminders.map(x=>[x.name,'可用库存低于 '+x.min_stock+x.unit]),...near.map(l=>[p(l.product_id).name,l.location_id+' · '+l.expiry+' 到期'])];
-  return tiles+`<div class="dashboard"><div>${card('库区货位图',map(),'<small>12 个货位</small>')}${card('库存提醒',table(['商品','关注事项'],alerts.map(a=>a.map(esc))))}</div><div>${card('待办作业',`<div class="cardbody">${tasks||empty()}</div>`,btn('全部订单','go-orders',{cls:'quiet'}))}${card('最近入库',table(['商品 / 供应商','数量'],state.receipts.slice(0,3).map(r=>[`${esc(p(lot(r.lot_id).product_id).name)}<small>${esc(r.supplier)}</small>`,'+'+r.qty])))}</div></div>`;
+function overview() {
+  const pending = state.orders.filter(o => ['CREATED', 'RESERVED', 'PICKED'].includes(o.status));
+  const reminders = state.products.filter(product => state.lots
+    .filter(l => l.product_id === product.id && days(l.expiry) > 0)
+    .reduce((n, l) => n + l.on_hand - l.reserved, 0) < product.min_stock);
+  const nearExpiry = state.lots.filter(l => l.on_hand > 0 && days(l.expiry) <= 30);
+  const metrics = [
+    ['在库总量', state.lots.reduce((n, l) => n + l.on_hand, 0), '件', 'boxes', state.lots.length + ' 个库存批次'],
+    ['待处理订单', pending.length, '单', 'clipboard-list', '含待分配、待拣货及待出库'],
+    ['发运处理中', state.shipments.filter(s => s.status !== 'DELIVERED').length, '单', 'truck', '含待揽收及运输中'],
+    ['冷藏区温度', state.readings[0]?.temperature ?? '—', '℃', 'thermometer', 'COLD-01 最近一次采样']
+  ];
+  const tiles = `<div class="metrics">${metrics.map(([label, value, unit, symbol, note]) => `
+    <article class="metric">
+      <header><span>${label}</span><span class="metric-icon">${icon(symbol)}</span></header>
+      <strong>${value}<em>${unit}</em></strong><small>${note}</small>
+    </article>`).join('')}</div>`;
+  const tasks = pending.sort((a, b) => Number(b.priority === 'HIGH') - Number(a.priority === 'HIGH')).slice(0, 5)
+    .map(o => `<div class="task"><span class="token">${icon('package')}</span>
+      <div class="text"><b>${esc(o.customer)}</b><small class="mono">${short(o.id)}</small></div>
+      ${badge(o.status)}${btn('', 'detail', {id:o.id, cls:'quiet', icon:'chevron-right', extra:'aria-label="查看订单"'})}
+    </div>`).join('');
+  const alerts = [
+    ...reminders.map(x => [x.name, '可用库存低于 ' + x.min_stock + x.unit]),
+    ...nearExpiry.map(l => [p(l.product_id).name, l.location_id + ' · ' + l.expiry + ' 到期'])
+  ];
+  const receipts = state.receipts.slice(0, 4).map(r => {
+    const batch = lot(r.lot_id);
+    return [esc(p(batch.product_id).name), esc(batch.batch), '+' + r.qty, fmt(r.created_at)];
+  });
+  return tiles + `<div class="dashboard">
+    <div>${card('库区货位图', map(), `<small>${state.locations.length} 个货位</small>`)}
+      ${card('最近入库', table(['商品', '批号', '数量', '时间'], receipts))}</div>
+    <div>${card('待办作业', `<div class="task-list">${tasks || empty()}</div>`, btn('全部订单', 'go-orders', {cls:'quiet'}))}
+      ${card('库存提醒', table(['商品', '关注事项'], alerts.map(a => a.map(esc))))}</div>
+  </div>`;
 }
 function filters(choices,placeholder){return `<div class="filters"><input id="search" type="search" aria-label="搜索" placeholder="${placeholder}" value="${esc(search)}"><select id="filter" aria-label="筛选">${[['','全部'],...choices].map(([v,t])=>`<option value="${v}" ${v===filter?'selected':''}>${t}</option>`).join('')}</select></div>`;}
 function inventoryRows(){

@@ -30,9 +30,14 @@ Compose 启动 MySQL 8.4 和应用。网页端口为 3210，数据库客户端�
 
 - [实验三、四报告](docs/智慧仓储实验三四报告.docx) 包含模块实现、实机截图、测试记录和部署步骤。
 - [课堂演示与小组任务](docs/演示与协作.md) 给出一笔业务的演示顺序、组员提交和审核入口。
+- [组员从零提交教程](docs/组员从零提交教程.md) 给出接受邀请、建分支、验证、提交及 PR 的详细步骤。
+- [指导书验收清单](docs/指导书验收清单.md) 对应四个实验与小组提交要求。
+- [答辩逐字稿](docs/答辩逐字稿.md) · [答辩问答](docs/答辩问答.md)
 - `pnpm test` 运行组件、HTTP 权限与业务测试，以及 SQLite 备份恢复。MySQL 测试会清空专用的 warehouse_test 测试库，须与业务库分开。
 - `pnpm exec playwright install chromium` 后执行 `pnpm test:browser`，通过浏览器验证入库至签收。Windows 可直接使用本机已安装的 Chrome。截图和浏览器结果写入 artifacts。
 - `node tools/load-check.mjs` 在隔离的 SQLite 内存库装入一万批次和一万张订单，用 50 个会话测量分页库存查询、创建订单的 P95。
 - [验收工作流](https://github.com/chengmar/smart-warehouse-lab/actions/workflows/verify.yml) 在独立环境运行 SQLite、浏览器和真实 MySQL 8.4，并通过 Compose 启动网页与数据库检查入库和对账。
 
 src/domain.js 实现入库、盘点、FEFO 分配与订单状态迁移。src/coordination.js 消费持久化事件、建立运单并核对库存流水。src/db.js 管理 SQLite 和 MySQL 事务。public 提供浏览器工作台。商品、货位在单仓初始化时预置，温度设备及承运商使用本地模拟接口。
+
+界面参考 [Tabler](https://github.com/tabler/tabler) 的后台表单和表格，以及 [shadcn/ui 仪表盘](https://ui.shadcn.com/examples/dashboard) 的浅色导航与数据面板。仓库货位图、页面结构和样式为本项目实现，登录页仓库图为生成素材。
