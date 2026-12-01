@@ -166,7 +166,7 @@ function shipmentDetail(id){
   modal('物流轨迹',`<b>${short(id)}</b> · ${esc(s.carrier)}${state.tracking.filter(t=>t.shipment_id===id).map(t=>`<div class="history"><span class="token">${icon('map-pin')}</span><div class="text"><b>${esc(t.message)}</b><small>${fmt(t.created_at)}</small></div></div>`).join('')}${staff()&&s.status!=='DELIVERED'?form('tracking',`<input type="hidden" name="status" value="${next}">${field('回传说明','message','text',`maxlength="256" value="${next==='IN_TRANSIT'?'承运商已揽收':'收件人已签收'}"`)}`,next==='IN_TRANSIT'?'模拟揽收':'确认签收',id):''}`);
 }
 function exportCsv(){
-  const rows=[['商品编号','商品','货位','批次','效期','在库','预留','可用'],...inventoryRows().map(l=>[l.product_id,p(l.product_id).name,l.location_id,l.batch,l.expiry,l.on_hand,l.reserved,l.on_hand-l.reserved])];
+  const rows=[['商品编号','商品','货位','批次','效期','在库','预留','可用','单位'],...inventoryRows().map(l=>[l.product_id,p(l.product_id).name,l.location_id,l.batch,l.expiry,l.on_hand,l.reserved,l.on_hand-l.reserved,p(l.product_id).unit])];
   const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
   const url=URL.createObjectURL(new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='北辰仓-批次库存.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),200);
 }
